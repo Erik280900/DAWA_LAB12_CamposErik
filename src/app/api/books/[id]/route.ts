@@ -4,13 +4,13 @@ import { NextResponse } from 'next/server'
 // GET - Obtener un libro específico por ID
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const bookId = (await params).id
+    const { id } = await params
 
     const book = await prisma.book.findUnique({
-      where: { id: bookId },
+      where: { id },
       include: {
         author: true
       }
@@ -35,9 +35,10 @@ export async function GET(
 // PUT - Actualizar un Libro
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const body = await request.json()
     const {
       title,
@@ -78,9 +79,8 @@ export async function PUT(
       }
     }
 
-    const bookId = (await params).id
     const book = await prisma.book.update({
-      where: { id: bookId },
+      where: { id },
       data: {
         title,
         description,
@@ -119,12 +119,12 @@ export async function PUT(
 // DELETE - Eliminar un Libro
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const bookId = (await params).id
+    const { id } = await params
     await prisma.book.delete({
-      where: { id: bookId }
+      where: { id }
     })
 
     return NextResponse.json({

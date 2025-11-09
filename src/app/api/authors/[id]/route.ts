@@ -1,21 +1,19 @@
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { NextResponse } from 'next/server'
 
-// GET - Obtener un autor específico por ID
+// ✅ GET - Obtener un autor específico por ID
 export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authorId = (await params).id
+    const { id } = await context.params
 
     const author = await prisma.author.findUnique({
-      where: { id: authorId },
+      where: { id },
       include: {
         books: {
-          orderBy: {
-            publishedYear: 'desc'
-          }
+          orderBy: { publishedYear: 'desc' }
         },
         _count: {
           select: { books: true }
@@ -24,45 +22,29 @@ export async function GET(
     })
 
     if (!author) {
-      return NextResponse.json(
-        { error: 'Autor no encontrado' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Autor no encontrado' }, { status: 404 })
     }
 
     return NextResponse.json(author)
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Error al obtener autor' },
-      { status: 500 }
-    )
+    console.error(error)
+    return NextResponse.json({ error: 'Error al obtener autor' }, { status: 500 })
   }
 }
 
-// PUT - Actualizar un autor
+// ✅ PUT - Actualizar autor
 export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await context.params
     const body = await request.json()
+
     const { name, email, bio, nationality, birthYear } = body
 
-    // validación
-    if (email) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (!emailRegex.test(email)) {
-        return NextResponse.json(
-          { error: 'Email inválido' },
-          { status: 400 }
-        )
-      }
-    }
-
-    const authorId = (await params).id
-
     const author = await prisma.author.update({
-      where: { id: authorId },
+      where: { id },
       data: {
         name,
         email,
@@ -70,57 +52,38 @@ export async function PUT(
         nationality,
         birthYear: birthYear ? parseInt(birthYear) : null
       },
-      include: {
-        books: true
-      }
+      include: { books: true }
     })
 
     return NextResponse.json(author)
   } catch (error: any) {
     if (error.code === 'P2025') {
-      return NextResponse.json(
-        { error: 'Autor no encontrado' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Autor no encontrado' }, { status: 404 })
     }
     if (error.code === 'P2002') {
-      return NextResponse.json(
-        { error: 'El email ya está registrado' },
-        { status: 409 }
-      )
+      return NextResponse.json({ error: 'El email ya está registrado' }, { status: 409 })
     }
-    return NextResponse.json(
-      { error: 'Error al actualizar autor' },
-      { status: 500 }
-    )
+    console.error(error)
+    return NextResponse.json({ error: 'Error al actualizar autor' }, { status: 500 })
   }
 }
 
-// DELETE - Eliminar un autor
+// ✅ DELETE - Eliminar autor
 export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const authorId = (await params).id
+    const { id } = await context.params
 
-    await prisma.author.delete({
-      where: { id: authorId }
-    })
+    await prisma.author.delete({ where: { id } })
 
-    return NextResponse.json({
-      message: 'Autor eliminado correctamente'
-    })
+    return NextResponse.json({ message: 'Autor eliminado correctamente' })
   } catch (error: any) {
     if (error.code === 'P2025') {
-      return NextResponse.json(
-        { error: 'Autor no encontrado' },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: 'Autor no encontrado' }, { status: 404 })
     }
-    return NextResponse.json(
-      { error: 'Error al eliminar autor' },
-      { status: 500 }
-    )
+    console.error(error)
+    return NextResponse.json({ error: 'Error al eliminar autor' }, { status: 500 })
   }
 }
